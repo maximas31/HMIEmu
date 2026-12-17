@@ -6,10 +6,7 @@
 # HMIEMU_PYTHON: a Python with unicorn; HMIEMU_FREMU: the FR core; HMIEMU_HUDRUN: the folder with HudRun.class.
 ROOT=${HMIEMU_ROOT:-$(cd "$(dirname "$0")/../../.." && pwd)}; W=${HMIEMU_WORK:-$HOME/.hmiemu}; PYX=${HMIEMU_PYTHON:-python3}
 FREMU=${HMIEMU_FREMU:-$W/tools/fr-emulator}; HUDRUN=${HMIEMU_HUDRUN:-$W/tools/hudrun}; F=$W/bmw-f3x-6wa${VARIANT:+/$VARIANT}
-# the ARM files: arm.bin / gfx.bin as set-up writes them (<work>/bmw-f3x-6wa/<variant>/), else the first variant's unpacked names
-GFXBASE=10240000
-if [ "${VARIANT:-}" = ct-m-01-no-hud ]; then GFXBASE=101C0000; fi
-ARMBIN=arm.bin; GFXBIN=gfx.bin; [ -f $F/arm.bin ] || { ARMBIN=110c.bin; GFXBIN=1118.bin; }
+. "$ROOT/hmiemu/families/bmw_f3x_6wa/arm_files.sh"
 O=$F/run; mkdir -p $O
 if [ "${1:-fr}" = fr ]; then
   [ -f $F/fr_flat.bin ] || cat $F/110f.bin $F/1115.bin $F/1112.bin > $F/fr_flat.bin

@@ -247,7 +247,7 @@ class FrMipsRun:
             self.cur_state = (st, text); self.ev.state(st, text)
 
     def clear_pictures(self):
-        for n in self.rec.DISPLAYS:
+        for n in getattr(self.rec, 'CLEAR_DISPLAYS', self.rec.DISPLAYS):
             try: os.unlink(os.path.join(self.out, n + '.png'))
             except FileNotFoundError: pass
 

@@ -116,3 +116,46 @@ def test_no_hud_session_does_not_change_6wb():
     assert sum(f == 0x210 for _, _, f, _, _ in s.q) == 3
     assert probe.load_controls('bmw-6wb') == before
     assert hudterm.DIALECTS == dialects
+
+
+def test_no_hud_run_clears_previous_hud(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from hmiemu import run_cmd
+    vid = 'ct-m-01-no-hud'
+    family = tmp_path / recipe.FAMILY
+    for name in recipe.OUTPUTS:
+        path = family / vid / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+    out = family / 'out'
+    out.mkdir()
+    for name in ('cluster.png', 'hud.png', 'other.png'):
+        (out / name).touch()
+
+    def init(self, args, rec, ev):
+        self.out, self.rec = out, rec
+        assert list(rec.DISPLAYS) == ['cluster']
+
+    monkeypatch.setattr(run_cmd.FrJadeRun, '__init__', init)
+    monkeypatch.setattr(run_cmd.FrJadeRun, 'loop', run_cmd.FrJadeRun.clear_pictures)
+    run_cmd.main(SimpleNamespace(family=recipe.FAMILY, work=str(tmp_path), variant=vid, json=False))
+    assert list(out.iterdir()) == [out / 'other.png']
+
+
+def test_independent_picture_buffers(tmp_path, monkeypatch):
+    from hmiemu.families.bmw_f3x_6wa import render
+    # Small synthetic VRAM with two intensity pixels and two RGB555 layers.
+    monkeypatch.setattr(render, 'PICTURES', (2, 6))
+    vram = tmp_path / 'vram.bin'
+    vram.write_bytes(bytes([45, 60]) + b''.join(p.to_bytes(2, 'little') for p in (0xfc00, 0x8001, 0x8001, 0xffff)))
+    (tmp_path / 'vram.bin.at').write_text('1')
+    cluster = render.Cluster(str(tmp_path / 'lists.bin'), str(vram), 0, str(tmp_path), [])
+    assert cluster.load_dump()
+    text = bytes([45] * 3 + [60] * 3)
+    assert cluster.image(0, 2, 1, 1) == (2, 1, text)
+    for addr, expected in [(2, bytes([255, 0, 0]) + text[3:]), (6, text[:3] + bytes([255] * 3)), (2, bytes([255, 0, 0]) + text[3:])]:
+        cluster.k += 1
+        cluster._note(addr, 2, 2, 0, 0)
+        assert cluster.image(0, 2, 1, 1) == (2, 1, expected)
+    for size in (2, 3, 6):
+        assert render.composite(text, bytes([255]) * size) == text

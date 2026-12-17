@@ -1,5 +1,5 @@
 #!/bin/sh
-# VARIANT=<id> (ct-m-01, ct-m-02) selects <work>/bmw-f3x-6wa/<id>/ (set-up output); without it the folder <work>/bmw-f3x-6wa itself.
+# VARIANT=<id> (ct-m-01, ct-m-01-no-hud, ct-m-02) selects <work>/bmw-f3x-6wa/<id>/ (set-up output); without it the folder <work>/bmw-f3x-6wa itself.
 # run_live.sh <can file> <tag> [fr ticks] [arm steps]: both processors of the BMW F3x "Mid with HUD" cluster in step; outputs in
 # $HMIEMU_WORK/bmw-f3x-6wa/live/<tag>/ (stopped after LIMIT seconds, default 300)
 # The link: two serial pairs (FR USART 70 and 78, ARM UART FFF43000 and FFF44000), 50-byte blocks moved by DMA on both sides
@@ -15,10 +15,7 @@ CAL=14d4f8=00,14d4f9=00,14d4fa=02,14d4fb=58,14d4fc=04,14d4fd=b0,14d4fe=07,14d4ff
 # armrun.py; [arm steps] is then the ARM side's virtual time in milliseconds (default 12000).
 ROOT=${HMIEMU_ROOT:-$(cd "$(dirname "$0")/../../.." && pwd)}; W=${HMIEMU_WORK:-$HOME/.hmiemu}; PYX=${HMIEMU_PYTHON:-python3}
 FREMU=${HMIEMU_FREMU:-$W/tools/fr-emulator}; HUDRUN=${HMIEMU_HUDRUN:-$W/tools/hudrun}; F=$W/bmw-f3x-6wa${VARIANT:+/$VARIANT}
-# the ARM files: arm.bin / gfx.bin as set-up writes them (<work>/bmw-f3x-6wa/<variant>/), else the first variant's unpacked names
-GFXBASE=10240000
-if [ "${VARIANT:-}" = ct-m-01-no-hud ]; then GFXBASE=101C0000; fi
-ARMBIN=arm.bin; GFXBIN=gfx.bin; [ -f $F/arm.bin ] || { ARMBIN=110c.bin; GFXBIN=1118.bin; }
+. "$ROOT/hmiemu/families/bmw_f3x_6wa/arm_files.sh"
 L="$FREMU/nikon-firmware-tools/Java/Emulator/lib/*"
 # FR=c: the function processor on the C runner hmiemu/run/fr/frrun (frrun.c + frcore.c; HMIEMU_FRRUN, else $HMIEMU_WORK/tools/frrun/frrun) instead of
 # HudRun on the Java core; same arguments and HUD_* settings, about 20 times faster

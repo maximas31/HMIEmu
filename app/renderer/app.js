@@ -6,7 +6,7 @@
 
   const S = {
     psdz: null, scan: null, family: null, doctor: null,
-    reached: 1, current: 1, setupDone: false, busy: false, running: false,
+    reached: 1, current: 1, runVariant: '', busy: false, running: false,
   };
 
   // ---- helpers -----------------------------------------------------------
@@ -69,7 +69,7 @@
   function setBusy(b) {
     S.busy = b;
     $('choose').disabled = b; $('rescan').disabled = b || !S.psdz;
-    $('recheck').disabled = b; $('start-setup').disabled = b;
+    $('variant').disabled = b; $('recheck').disabled = b; $('start-setup').disabled = b;
     updateInstallButtons();
   }
 
@@ -146,7 +146,7 @@
   function familyName() { return (S.family && (S.family.name || S.family.id)) || ''; }
   function chooseFamily(f) {
     if (!S.running) { resetScreens(); $('run-log').replaceChildren(); $('run-log').hidden = true; setStatus($('run-text'), ''); }   // the pictures of the last family are not the new one's
-    S.family = f; S.runVariant = ''; S.doctor = null; S.setupDone = false;
+    S.family = f; S.runVariant = ''; S.doctor = null;
     api.setSettings({ family: f.id });
     ['fam2', 'fam3', 'fam4'].forEach((i) => { $(i).textContent = familyName(); });
     $('s2').textContent = f.id; $('s3').textContent = ''; $('s4').textContent = '';
@@ -224,7 +224,10 @@
   }
   $('install-all').addEventListener('click', () => install(null));
   $('recheck').addEventListener('click', doctor);
-  $('to-setup').addEventListener('click', () => { show(3); prepareSetup(); });
+  $('to-setup').addEventListener('click', () => {
+    if (S.reached < 3 || S.family.id !== 'bmw-f3x-6wa') prepareSetup();
+    show(3);
+  });
 
   // ---- step 3: set-up ----------------------------------------------------
   function resetSetup() {
@@ -237,11 +240,23 @@
     const names = ((S.family && S.family.variants) || []).map((v) => v.name).filter(Boolean);
     names.forEach((n) => sel.append(el('option', { value: n, text: n })));
     const sixWA = S.family && S.family.id === 'bmw-f3x-6wa';
-    if (sixWA) sel.append(el('option', { value: 'ct-m-01-no-hud', text: 'CT_M_01 without HUD (110b)' }));
+    if (sixWA) {
+      const found = (S.family.variants || []).some(v => (v.units || []).some(u => u.present && /^0*110b$/i.test(u.id)));
+      const text = 'CT_M_01 without HUD' + (found ? ' (110b)' : ' (110b missing from scan)');
+      sel.append(el('option', { value: 'ct-m-01-no-hud', text }));
+    }
     $('variant-wrap').hidden = !sixWA && names.length < 2;
   }
-  async function setup() {
+  function invalidateSetup() {
     resetSetup();
+    if (S.family.id !== 'bmw-f3x-6wa') return;
+    S.runVariant = '';
+    $('s3').textContent = ''; $('s4').textContent = '';
+    S.reached = 3; show(3);
+  }
+  $('variant').addEventListener('change', () => { if (S.family.id === 'bmw-f3x-6wa') invalidateSetup(); });
+  async function setup() {
+    invalidateSetup();
     const bar = $('setup-bar'); bar.hidden = false; bar.value = 0; bar.max = 1;
     const log = $('setup-log');
     setStatus($('setup-text'), 'Starting…');
@@ -257,7 +272,7 @@
       const ok = r.done ? r.done.ok : r.code === 0;
       if (ok) {
         S.runVariant = S.family.id === 'bmw-f3x-6wa' ? variant : '';
-        S.setupDone = true; bar.value = bar.max;
+        bar.value = bar.max;
         setStatus($('setup-text'), 'Set-up finished.', 'ok'); $('to-run').hidden = false; $('s3').textContent = 'done';
       } else setStatus($('setup-text'), 'Set-up failed: ' + ((r.done && r.done.error) || r.error || 'unknown error'), 'bad');
     } catch (e) { setStatus($('setup-text'), e.message, 'bad'); }

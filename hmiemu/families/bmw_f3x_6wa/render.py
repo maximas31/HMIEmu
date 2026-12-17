@@ -11,6 +11,7 @@ PICTURES = (0x50132000, 0x50164000)
 
 def composite(text, picture):
     """Combine the intensity plane and opaque RGB555 pixels. The cleared colour is 0x8001."""
+    if len(picture) * 3 != len(text) * 2: return text  # incomplete layer
     rgb = bytearray(text)
     for i, (lo, hi) in enumerate(zip(picture[::2], picture[1::2])):
         if hi < 128 or (hi == 128 and lo == 1): continue

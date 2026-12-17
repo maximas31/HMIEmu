@@ -105,11 +105,13 @@ systems, coding). Where a family has more than one unit set, `--variant` (a logi
 
 For `bmw-f3x-6wa`, pass `--variant ct-m-01-no-hud` to both setup and run for the cluster without a head-up display.
 It shares the CT_M_01 logistic name with the default HUD version. The explicit id selects a separate work directory
-and only the cluster picture. The desktop app passes the selected variant from setup to run. Use the developer switch `HMIEMU_DEV_6WA_MOST=1` on the guidance probe for the no-HUD picture area.
-The session event confirms transmission only. The no-HUD renderer combines the latest text and colour surfaces into the
-same 640 by 160 cluster output. The two surfaces can swap independently. Default controls stay unchanged.
+for each variant. The desktop app warns if the scan did not find unit 110b. Changing the 6WA variant requires a successful setup before running again.
 
 ### `run <family>`
+
+For `bmw-f3x-6wa`, use the same `--variant` as for setup. The desktop app does this automatically.
+Power-on clears both cluster and HUD pictures from the shared output directory. The no-HUD variant produces only the
+640 by 160 cluster picture, combining text and colour buffers that can swap independently.
 
 Starts the family and stays in the foreground until end of input or SIGTERM. Events on standard output:
 
@@ -165,6 +167,9 @@ Prints the family's controls (`hmiemu/families/<family>/controls.json`): how an 
 speed and gear on the family's bus. The schema is [CONTROLS.md](CONTROLS.md). With `--json` one line.
 
 ### `probe <family> <what> [values] [--for S] [--port N] [--period MS] [--direction right|left|straight] [--street TEXT] [--distance TEXT] [--target cluster|hud]`
+
+For experimental guidance on the 6WA without HUD, set `HMIEMU_DEV_6WA_MOST=1` on the guidance probe.
+The session event confirms transmission only. Default controls stay unchanged.
 
 An outside sender that uses only the announced ports of a running instance: `ignition on|off`, `speed <km/h>`, `rpm <n>`,
 `gear <P|R|N|D|...>`, `can <hex id> <hex data>`, `guidance`; held cyclically until SIGTERM or `--for`. With `--json`:

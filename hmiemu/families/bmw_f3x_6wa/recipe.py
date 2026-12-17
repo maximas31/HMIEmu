@@ -11,7 +11,7 @@ The variants with HUD share a layout: an application unit for the FR processor (
 and the graphics data (0x10240000, 14 MB). Without HUD the ARM image is 1.5 MB and graphics start at 0x101C0000.
 Set-up (into <work>/bmw-f3x-6wa/<variant>/): the units unpacked by swfl_unpack.py, the function
 processor's flat image fr_flat.bin (the three FR units in one file from 0x40000, gaps FF), the ARM files arm.bin (loaded at 0x10040000) and
-gfx.bin (at 0x10240000), and the ARM side's flash for the QEMU board, jade/flash.<n>.bin and jade/flash.txt (hmiemu/run/jade_flash.py). The run
+gfx.bin (at the variant’s graphics address), and the ARM side's flash for the QEMU board, jade/flash.<n>.bin and jade/flash.txt (hmiemu/run/jade_flash.py). The run
 scripts (run_live.sh, run_play.sh, run_boot.sh) take VARIANT=<id> to use that folder; `hmiemu run bmw-f3x-6wa` takes --variant.
 
 Run (hmiemu/run_cmd.py FrJadeRun): the FR side on the C runner frrun and the ARM side on the QEMU board minijade, joined by their link socket (two
@@ -146,6 +146,7 @@ def for_variant(name):
     if vid == 'ct-m-01-no-hud':
         # Repeating the initial chip reports suppresses guidance on 110b (section 11).
         settings.INIC_ENV = dict(INIC_AGAIN='0')
+        settings.CLEAR_DISPLAYS = DISPLAYS  # all variants share out/
         settings.DISPLAYS = {'cluster': 'cluster'}
         settings.JADE_DISPLAYS = JADE_DISPLAYS[:1]
         settings.JADE_RENDERER = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'render.py')
