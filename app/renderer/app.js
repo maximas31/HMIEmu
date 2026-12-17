@@ -146,7 +146,7 @@
   function familyName() { return (S.family && (S.family.name || S.family.id)) || ''; }
   function chooseFamily(f) {
     if (!S.running) { resetScreens(); $('run-log').replaceChildren(); $('run-log').hidden = true; setStatus($('run-text'), ''); }   // the pictures of the last family are not the new one's
-    S.family = f; S.doctor = null; S.setupDone = false;
+    S.family = f; S.runVariant = ''; S.doctor = null; S.setupDone = false;
     api.setSettings({ family: f.id });
     ['fam2', 'fam3', 'fam4'].forEach((i) => { $(i).textContent = familyName(); });
     $('s2').textContent = f.id; $('s3').textContent = ''; $('s4').textContent = '';
@@ -236,7 +236,9 @@
     sel.replaceChildren(el('option', { value: '', text: 'default' }));
     const names = ((S.family && S.family.variants) || []).map((v) => v.name).filter(Boolean);
     names.forEach((n) => sel.append(el('option', { value: n, text: n })));
-    $('variant-wrap').hidden = names.length < 2;
+    const sixWA = S.family && S.family.id === 'bmw-f3x-6wa';
+    if (sixWA) sel.append(el('option', { value: 'ct-m-01-no-hud', text: 'CT_M_01 without HUD (110b)' }));
+    $('variant-wrap').hidden = !sixWA && names.length < 2;
   }
   async function setup() {
     resetSetup();
@@ -245,7 +247,8 @@
     setStatus($('setup-text'), 'Starting…');
     setBusy(true); $('cancel-setup').hidden = false;
     const args = [S.family.id, '--psdz', S.psdz];
-    if ($('variant').value) args.push('--variant', $('variant').value);
+    const variant = $('variant').value;
+    if (variant) args.push('--variant', variant);
     try {
       const r = await runJob('setup', args, (ev) => {
         if (ev.event === 'progress') { bar.max = ev.of || 1; bar.value = ev.step || 0; setStatus($('setup-text'), `Step ${ev.step} of ${ev.of}: ${ev.text || ''}`); }
@@ -253,6 +256,7 @@
       });
       const ok = r.done ? r.done.ok : r.code === 0;
       if (ok) {
+        S.runVariant = S.family.id === 'bmw-f3x-6wa' ? variant : '';
         S.setupDone = true; bar.value = bar.max;
         setStatus($('setup-text'), 'Set-up finished.', 'ok'); $('to-run').hidden = false; $('s3').textContent = 'done';
       } else setStatus($('setup-text'), 'Set-up failed: ' + ((r.done && r.done.error) || r.error || 'unknown error'), 'bad');
@@ -338,7 +342,9 @@
     };
     try {
       raw.on = !!(window.GlScreen && window.GlScreen.supported());
-      const r = await runJob('run', raw.on ? [S.family.id, '--raw-pictures'] : [S.family.id], (ev) => {
+      const args = raw.on ? [S.family.id, '--raw-pictures'] : [S.family.id];
+      if (S.runVariant) args.push('--variant', S.runVariant);
+      const r = await runJob('run', args, (ev) => {
         switch (ev.event) {
           case 'ports': updatePortsUi(ev); break;
           case 'state': setRunState(ev.state, ev.text); break;

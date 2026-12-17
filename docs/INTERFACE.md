@@ -44,7 +44,7 @@ Work folder: `~/.hmiemu/` by default (`--work DIR` or `HMIEMU_WORK`). Per family
 | `mini-f5x-basic` | MINI F5x basic cluster (one FR81S-class processor; no run yet) |
 | `bmw-nsi-basic` | BMW i3 basic cluster, Nippon Seiki (one MB91460-class FR processor; no run yet) |
 | `bmw-jci-basic` | BMW F25 (X3) / F2x basic cluster of Johnson Controls (one FR processor of the MB91460 class; no run yet; the firmware restarts itself every 0.8 s in the lab script) |
-| `bmw-f3x-6wa` | BMW F2x/F3x cluster with HUD, option 6WA |
+| `bmw-f3x-6wa` | BMW F2x/F3x cluster, option 6WA, with or without HUD |
 | `bmw-6wb` | BMW 6WB full digital cluster (FR and MIPS / VxWorks) |
 | `mini-digital` | MINI digital cluster (IC Mid G3.5; the graphics unit on QEMU, the function processor a stand-in; power and MOST ports) |
 | `g30-mid` | G-series "IC Mid Evo" |
@@ -103,6 +103,12 @@ Unpacks the family's units from the PSdZ folder into the work folder and builds 
 systems, coding). Where a family has more than one unit set, `--variant` (a logistic name as `scan` lists it) picks the set; `bmw-6wb` sets up the F10 / F25 units for
 `KOMBI-FPK_BO...` and the F2x / F3x units otherwise, writes the choice to `<work>/bmw-6wb/variant.txt`, and `run` uses the set that was set up last. Same progress/log/done events as `install`. Running it again when nothing changed is quick.
 
+For `bmw-f3x-6wa`, pass `--variant ct-m-01-no-hud` to both setup and run for the cluster without a head-up display.
+It shares the CT_M_01 logistic name with the default HUD version. The explicit id selects a separate work directory
+and only the cluster picture. The desktop app passes the selected variant from setup to run. Use the developer switch `HMIEMU_DEV_6WA_MOST=1` on the guidance probe for the no-HUD picture area.
+The session event confirms transmission only. The no-HUD renderer combines the latest text and colour surfaces into the
+same 640 by 160 cluster output. The two surfaces can swap independently. Default controls stay unchanged.
+
 ### `run <family>`
 
 Starts the family and stays in the foreground until end of input or SIGTERM. Events on standard output:
@@ -141,7 +147,7 @@ at power-on and goes quiet until another node's network-management frame arrives
 `bmw-6wb` is started by `run` (power, CAN and MOST ports; the pictures of the MIPS runner's graphics accelerator, the newest of each display,
 written whole to `out/cluster.png` and `out/hud.png`). `mini-f5x-hud` is started by `run` too (power, CAN and MOST ports; the ARM side on the QEMU board
 minijade, pictures from the live renderer `hmiemu/run/jadelive.py`: `out/cluster.png` 320 x 320 and `out/hud.png`, the HUD's 512 x 128 content before the
-windscreen warp), and so is `bmw-f3x-6wa` (power and CAN ports; `out/cluster.png` 640 x 160, `out/hud.png` 512 x 128). The lab recipe (`hmiemu/families/<family>/run_live.sh` with `LIVE=1`; also usable for `bmw-6wb`) opens
+windscreen warp), and so is `bmw-f3x-6wa` (power, CAN and MOST ports; `out/cluster.png` 640 x 160, optional `out/hud.png` 512 x 128). The lab recipe (`hmiemu/families/<family>/run_live.sh` with `LIVE=1`; also usable for `bmw-6wb`) opens
 their `can` port and, where the family has one, their `most` port with the same datagrams as `run`, emits the same `ports` event and writes the same
 `ports.json`, with `"pid"` of the port process and `"lab":true`; outside senders treat it as a running instance. The file is removed when the lab run ends.
 
